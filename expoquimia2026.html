@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- saved from url=(0076)file:///C:/Users/%C3%81ngelesMart%C3%ADnez/Downloads/expoquimia_leads_2.html -->
+<!-- saved from url=(0076)file:///C:/Users/%C3%81ngelesMart%C3%ADnez/Downloads/expoquimia_leads_3.html -->
 <html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -349,8 +349,8 @@
   <div style="background:#e8f5e9; border:1.5px solid #66bb6a; border-radius:12px; padding:12px 14px; margin-bottom:16px; display:flex; gap:10px; align-items:flex-start;">
     <span style="font-size:20px; flex-shrink:0;">✅</span>
     <div>
-      <div style="font-size:13px; font-weight:600; color:#1b5e20; margin-bottom:3px;">Leads guardados en Google Sheets</div>
-      <div style="font-size:12px; color:#2e7d32; line-height:1.5;">Cada lead se envía automáticamente a Google Sheets al guardarlo. Aunque cierres la app, los datos están seguros en la nube.</div>
+      <div style="font-size:13px; font-weight:600; color:#1b5e20; margin-bottom:3px;">Leads guardados en Airtable</div>
+      <div style="font-size:12px; color:#2e7d32; line-height:1.5;">Cada lead se envía automáticamente a Airtable al guardarlo. Aunque cierres la app, los datos están seguros en la nube.</div>
     </div>
   </div>
   <div class="leads-count">
@@ -370,7 +370,9 @@ var leads = [];
 var currentTemp = '';
 var currentDay = 'Martes 2';
 var currentPhoto = null;
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-fFRuFdwCOrjrS1B4CEKFff45d_mnT3VgFa_9FdpIiDVqNT3dNH-yU7MQxJ9IvwkA/exec';
+var AIRTABLE_TOKEN = 'pat2jkBssinEF8u9V.2f75a5e669380a28b82d33af89bf19785e3e7114a23f8539a146c36b042d7a24';
+var AIRTABLE_BASE = 'appHlGw9OOqgdsyTB';
+var AIRTABLE_TABLE = 'tblhVtvC1iXX9bKLB';
 
 function saveToStorage() {
   try {
@@ -385,25 +387,35 @@ function loadFromStorage() {
   } catch(e) { leads = []; }
 }
 
-function saveToSheets(lead) {
+function saveToAirtable(lead) {
   var temp = lead.temp==='cold'?'Frío':lead.temp==='warm'?'Tibio':lead.temp==='hot'?'Caliente':'—';
   var fecha = new Date().toLocaleDateString('es-ES');
-  var params = [
-    'fecha=' + encodeURIComponent(fecha),
-    'hora=' + encodeURIComponent(lead.hora),
-    'dia=' + encodeURIComponent(lead.dia),
-    'empresa=' + encodeURIComponent(lead.empresa||''),
-    'nombre=' + encodeURIComponent(lead.nombre||''),
-    'cargo=' + encodeURIComponent(lead.cargo||''),
-    'telf=' + encodeURIComponent(lead.telf||''),
-    'email=' + encodeURIComponent(lead.email||''),
-    'interes=' + encodeURIComponent(lead.interes||''),
-    'temp=' + encodeURIComponent(temp),
-    'seguimiento=' + encodeURIComponent(lead.seguimiento||''),
-    'notas=' + encodeURIComponent(lead.notas||'')
-  ].join('&');
-  var img = new Image();
-  img.src = SCRIPT_URL + '?' + params;
+  var fields = {
+    'Fecha': fecha,
+    'Hora': lead.hora,
+    'Dia Feria': lead.dia,
+    'Empresa': lead.empresa||'',
+    'Contacto': lead.nombre||'',
+    'Cargo': lead.cargo||'',
+    'Telefono': lead.telf||'',
+    'Email': lead.email||'',
+    'Interes': lead.interes||'',
+    'Temperatura': temp,
+    'Seguimiento': lead.seguimiento||'',
+    'Notas': lead.notas||''
+  };
+  fetch('https://api.airtable.com/v0/' + AIRTABLE_BASE + '/' + AIRTABLE_TABLE, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + AIRTABLE_TOKEN,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ fields: fields })
+  }).then(function(r){ 
+    if(!r.ok) showToast('⚠️ Error al guardar en Airtable');
+  }).catch(function(){ 
+    showToast('⚠️ Sin conexión — lead guardado localmente');
+  });
 }
 
 function showTab(tab) {
@@ -473,10 +485,10 @@ function saveLead() {
 
   leads.unshift(lead);
   saveToStorage();
-  saveToSheets(lead);
+  saveToAirtable(lead);
   updateCount();
   resetForm();
-  showToast('✓ Lead guardado en Google Sheets — ' + (nombre || empresa));
+  showToast('✓ Lead guardado en Airtable — ' + (nombre || empresa));
   if (leads.length > 0 && leads.length % 5 === 0) {
     setTimeout(function(){ showToast('💾 Llevas ' + leads.length + ' leads guardados en Sheets'); }, 2800);
   }
